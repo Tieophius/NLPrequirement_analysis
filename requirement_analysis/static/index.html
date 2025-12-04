@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能需求分析系统</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📋</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .upload-section {
+            text-align: center;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            margin: 20px 0;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #e9ecef;
+        }
+
+        .upload-area.dragover {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .results-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+
+        .results-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .requirement-type {
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .type-functional {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .type-nonfunctional {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .type-performance {
+            background: #cce7ff;
+            color: #004085;
+        }
+
+        .type-other {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #ffc107);
+            border-radius: 3px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border: 1px solid #c3e6cb;
+        }
+
+        .features-list, .roles-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .feature-tag, .role-tag {
+            background: #e9ecef;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .feature-tag {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .role-tag {
+            background: #cce7ff;
+            color: #004085;
+        }
+
+        .export-section {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 智能需求分析系统</h1>
+            <p>基于命名实体识别与文本分类的软件需求智能分析与管理工具</p>
+        </div>
+
+        <div class="card upload-section">
+            <h2>上传需求文档</h2>
+            <p>支持 .txt, .docx, .pdf 格式，最大10MB</p>
+
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <h3>拖放文件到此处或点击上传</h3>
+                <p>系统将自动分析文档中的需求内容</p>
+            </div>
+
+            <input type="file" id="fileInput" accept=".txt,.docx,.pdf" style="display: none;">
+            <button class="btn" id="analyzeBtn" disabled>开始分析</button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在分析文档，请稍候...</p>
+            </div>
+        </div>
+
+        <div class="card results-section" id="resultsSection">
+            <h2>分析结果</h2>
+            <div id="resultsContent">
+                <!-- 结果内容将通过JavaScript动态生成 -->
+            </div>
+
+            <div class="export-section">
+                <button class="btn" id="exportBtn">导出分析报告</button>
+            </div>
+        </div>
+
+        <div id="messageContainer"></div>
+    </div>
+
+    <script>
+        // DOM元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const resultsContent = document.getElementById('resultsContent');
+        const exportBtn = document.getElementById('exportBtn');
+        const messageContainer = document.getElementById('messageContainer');
+
+        // 当前会话ID
+        let currentSessionId = null;
+
+        // 事件监听器
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('dragleave', handleDragLeave);
+        uploadArea.addEventListener('drop', handleDrop);
+        fileInput.addEventListener('change', handleFileSelect);
+        analyzeBtn.addEventListener('click', analyzeFile);
+        exportBtn.addEventListener('click', exportResults);
+
+        // 拖放功能
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect();
+            }
+        }
+
+        // 文件选择处理
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            if (file) {
+                // 验证文件类型
+                const validTypes = ['.txt', '.docx', '.pdf'];
+                const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+
+                if (!validTypes.includes(fileExtension)) {
+                    showMessage('错误：请上传 .txt, .docx 或 .pdf 格式的文件', 'error');
+                    return;
+                }
+
+                // 验证文件大小 (10MB)
+                if (file.size > 10 * 1024 * 1024) {
+                    showMessage('错误：文件大小不能超过10MB', 'error');
+                    return;
+                }
+
+                // 更新UI
+                uploadArea.innerHTML = `
+                    <div class="upload-icon">✅</div>
+                    <h3>已选择文件</h3>
+                    <p><strong>${file.name}</strong> (${formatFileSize(file.size)})</p>
+                `;
+
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        // 分析文件
+        async function analyzeFile() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            // 显示加载状态
+            loading.style.display = 'block';
+            analyzeBtn.disabled = true;
+            clearMessages();
+
+            try {
+                console.log('开始上传文件分析...');
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch('http://localhost:8000/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                console.log('响应状态：', response.status, response.statusText);
+
+                if (!response.ok) {
+                    throw new Error(`上传失败: ${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('API响应数据：', data);
+
+                if (data.success) {
+                    currentSessionId = data.session_id;
+                    displayResults(data);
+                    showMessage('分析完成！', 'success');
+                } else {
+                    throw new Error(data.detail || '分析失败');
+                }
+
+            } catch (error) {
+                console.error('分析错误：', error);
+                showMessage(`分析失败: ${error.message}`, 'error');
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        // 显示结果
+        function displayResults(data) {
+            console.log('开始显示结果，原始数据：', data);
+
+            const processedData = {
+                filename: data.filename,
+                sentenceCount: data.sentence_count,
+                totalFeatures: data.summary.total_features,
+                totalRoles: data.summary.total_roles,
+                featuresList: data.summary.features_list,
+                rolesList: data.summary.roles_list,
+                analysisResults: data.analysis_results
+            };
+
+            console.log('处理后的显示数据：', processedData);
+
+            // 构建结果HTML
+            let html = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">${processedData.sentenceCount}</div>
+                        <div class="stat-label">总句子数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${processedData.analysisResults.length}</div>
+                        <div class="stat-label">识别需求数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${processedData.totalFeatures}</div>
+                        <div class="stat-label">功能点</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${processedData.totalRoles}</div>
+                        <div class="stat-label">角色</div>
+                    </div>
+                </div>
+            `;
+
+            // 功能点和角色列表
+            if (processedData.featuresList.length > 0) {
+                html += `
+                    <div class="card">
+                        <h3>识别功能点</h3>
+                        <div class="features-list">
+                            ${processedData.featuresList.map(feature =>
+                                `<span class="feature-tag">${feature}</span>`
+                            ).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (processedData.rolesList.length > 0) {
+                html += `
+                    <div class="card">
+                        <h3>识别角色</h3>
+                        <div class="roles-list">
+                            ${processedData.rolesList.map(role =>
+                                `<span class="role-tag">${role}</span>`
+                            ).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 需求详情表格
+            if (processedData.analysisResults.length > 0) {
+                html += `
+                    <div class="card">
+                        <h3>需求分析详情</h3>
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>序号</th>
+                                    <th>需求句子</th>
+                                    <th>类型</th>
+                                    <th>功能点</th>
+                                    <th>角色</th>
+                                    <th>置信度</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${processedData.analysisResults.map((result, index) => `
+                                    <tr>
+                                        <td>${index + 1}</td>
+                                        <td>${result.sentence}</td>
+                                        <td>
+                                            <span class="requirement-type type-${getTypeClass(result.type)}">
+                                                ${result.type}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            ${result.features && result.features.length > 0 ?
+                                                result.features.map(f => `<span class="feature-tag">${f}</span>`).join(' ') :
+                                                '无'
+                                            }
+                                        </td>
+                                        <td>
+                                            ${result.roles && result.roles.length > 0 ?
+                                                result.roles.map(r => `<span class="role-tag">${r}</span>`).join(' ') :
+                                                '无'
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="confidence-bar">
+                                                <div class="confidence-fill" style="width: ${result.confidence * 100}%"></div>
+                                            </div>
+                                            ${(result.confidence * 100).toFixed(1)}%
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="card">
+                        <h3>需求分析详情</h3>
+                        <p>未识别到明确的需求内容。请检查文档是否包含软件需求描述。</p>
+                    </div>
+                `;
+            }
+
+            resultsContent.innerHTML = html;
+            resultsSection.style.display = 'block';
+
+            console.log('结果显示完成');
+        }
+
+        // 导出结果
+        async function exportResults() {
+            if (!currentSessionId) {
+                showMessage('错误：没有可导出的分析结果', 'error');
+                return;
+            }
+
+            try {
+                console.log('开始导出数据...');
+
+                const response = await fetch(`http://localhost:8000/api/export?session_id=${currentSessionId}&format=excel`);
+
+                if (!response.ok) {
+                    throw new Error(`导出请求失败！状态：${response.status}`);
+                }
+
+                // 处理文件下载
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = `需求分析报告_${currentSessionId}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                console.log('导出成功');
+                showMessage('导出成功！', 'success');
+
+            } catch (error) {
+                console.error('导出错误：', error);
+                showMessage(`导出失败：${error.message}`, 'error');
+            }
+        }
+
+        // 工具函数
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function getTypeClass(type) {
+            const typeMap = {
+                '功能需求': 'functional',
+                '非功能需求': 'nonfunctional',
+                '性能需求': 'performance',
+                '其他需求': 'other'
+            };
+            return typeMap[type] || 'other';
+        }
+
+        function showMessage(message, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type === 'error' ? 'error-message' : 'success-message';
+            messageDiv.textContent = message;
+            messageContainer.appendChild(messageDiv);
+
+            // 自动移除消息
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.parentNode.removeChild(messageDiv);
+                }
+            }, 5000);
+        }
+
+        function clearMessages() {
+            messageContainer.innerHTML = '';
+        }
+
+        // 初始化检查后端连接
+        async function checkBackendHealth() {
+            try {
+                const response = await fetch('http://localhost:8000/api/health');
+                if (response.ok) {
+                    console.log('智能需求分析系统前端已加载');
+                    console.log('后端健康检查响应状态：', response.status);
+                    const health = await response.json();
+                    console.log('后端健康状态：', health);
+                } else {
+                    console.warn('后端服务可能未启动');
+                }
+            } catch (error) {
+                console.warn('无法连接到后端服务：', error.message);
+            }
+        }
+
+        // 页面加载完成后检查健康状态
+        document.addEventListener('DOMContentLoaded', checkBackendHealth);
+    </script>
+</body>
+</html>
